@@ -66,6 +66,15 @@ footer{padding:50px 0;color:#94a3b8;border-top:1px solid rgba(255,255,255,.08);t
 <hr style="border-color:rgba(255,255,255,.1);margin:30px 0">
 <label>Step 2 — Your team</label>
 <select id="team"></select>
+<div class="card" style="margin:18px 0">
+<h3>My work is different — build my custom team</h3>
+<p>Describe your work in simple words. Your AI builds a team for it. Then save it — it stays saved in this browser for next time.</p>
+<label>What is your work?</label>
+<textarea id="customWork" rows="2" placeholder="e.g. I sell clothes in Karachi and take orders on WhatsApp"></textarea>
+<button class="btn" onclick="buildCustom()">Build my custom team</button> <span id="customStatus"></span>
+<div id="customPreview" style="margin-top:14px"></div>
+<button class="btn" id="saveCustomBtn" style="display:none" onclick="saveCustom()">Save my team</button> <span id="saveStatus"></span>
+</div>
 <label>What is your channel / business about? (your niche)</label>
 <input id="niche" placeholder="e.g. football tactics, vegan cooking in Berlin, clothes shop">
 <label>Who watches / buys? (audience + country)</label>
@@ -74,6 +83,7 @@ footer{padding:50px 0;color:#94a3b8;border-top:1px solid rgba(255,255,255,.08);t
 <input id="language" placeholder="e.g. English, German, Hindi">
 <label>Your style</label>
 <input id="style" placeholder="e.g. faceless voiceover, simple script, 5-8 minutes">
+<button class="btn ghost" onclick="saveSetup()">Save my setup</button> <span id="setupStatus"></span>
 <hr style="border-color:rgba(255,255,255,.1);margin:30px 0">
 <label>Step 3 — What do you need today?</label><div id="chips"></div>
 <textarea id="task" rows="3" placeholder="Or write your need in simple words..."></textarea>
@@ -173,6 +183,47 @@ async function runTeam(){
  }catch(e){status.textContent=e.message;status.className='err';}
 }
 function approve(){document.getElementById('approveBox').innerHTML='<span class="ok">✓ Approved! This work is ready to use.</span>'}
+let customDraft=null;
+async function buildCustom(){
+ const work=document.getElementById('customWork').value.trim(),s=document.getElementById('customStatus');
+ if(!work){s.textContent='First describe your work in simple words.';s.className='err';return;}
+ s.textContent='Building your team...';s.className='';
+ try{
+  const text=await callAI(`Build a small AI team for this work: "${work}". Reply with ONLY valid JSON, no other text, in this shape: {"name":"Short Team Name","agents":["Agent One","Agent Two","Agent Three"],"goals":["Goal one","Goal two","Goal three","Goal four"]}. 3 to 4 agents, 4 goals, simple English names.`);
+  const json=text.slice(text.indexOf('{'),text.lastIndexOf('}')+1);
+  customDraft=JSON.parse(json);
+  document.getElementById('customPreview').innerHTML=`<b>${customDraft.name}</b><br>Agents: ${customDraft.agents.join(' · ')}<br>Goals: ${customDraft.goals.join(' · ')}`;
+  document.getElementById('saveCustomBtn').style.display='inline-block';
+  s.textContent='✓ Your custom team is ready. Save it below.';s.className='ok';
+ }catch(e){s.textContent=e.message;s.className='err';}
+}
+function saveCustom(){
+ if(!customDraft)return;
+ const saved=JSON.parse(localStorage.getItem('myTeams')||'{}');
+ saved[customDraft.name]={agents:customDraft.agents,goals:customDraft.goals};
+ localStorage.setItem('myTeams',JSON.stringify(saved));
+ TEAMS[customDraft.name]=saved[customDraft.name];
+ if(![...teamSel.options].some(o=>o.value===customDraft.name))teamSel.innerHTML+=`<option>${customDraft.name}</option>`;
+ teamSel.value=customDraft.name;renderChips();
+ document.getElementById('saveStatus').textContent='✓ Saved! Next time you open this page, your team is still here.';
+ document.getElementById('saveStatus').className='ok';
+}
+function saveSetup(){
+ const p={team:teamSel.value,niche:document.getElementById('niche').value,audience:document.getElementById('audience').value,language:document.getElementById('language').value,style:document.getElementById('style').value};
+ localStorage.setItem('mySetup',JSON.stringify(p));
+ const s=document.getElementById('setupStatus');s.textContent='✓ Setup saved. Your team knows your style.';s.className='ok';
+}
+(function loadSaved(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('myTeams')||'{}');
+  Object.entries(saved).forEach(([name,t])=>{TEAMS[name]=t;teamSel.innerHTML+=`<option>${name}</option>`;});
+  const p=JSON.parse(localStorage.getItem('mySetup')||'null');
+  if(p){if(TEAMS[p.team])teamSel.value=p.team;
+   document.getElementById('niche').value=p.niche||'';document.getElementById('audience').value=p.audience||'';
+   document.getElementById('language').value=p.language||'';document.getElementById('style').value=p.style||'';}
+  renderChips();
+ }catch(e){}
+})();
 function sendFeedback(){
  const msg=document.getElementById('fbMsg').value.trim(),s=document.getElementById('fbStatus');
  if(!msg){s.textContent='Please write your feedback first.';s.className='err';return;}

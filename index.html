@@ -182,7 +182,36 @@ async function runTeam(){
   document.getElementById('approveBox').style.display='block';
  }catch(e){status.textContent=e.message;status.className='err';}
 }
-function approve(){document.getElementById('approveBox').innerHTML='<span class="ok">✓ Approved! This work is ready to use.</span>'}
+function approve(){
+ document.getElementById('approveBox').innerHTML=`
+ <span class="ok">✓ Approved! This work is ready to use.</span>
+ <div class="card" style="margin-top:16px">
+ <h3>What next? 4 easy steps</h3>
+ <p>1. <b>Copy</b> your result, or <b>download</b> it as a file.</p>
+ <p>2. <b>Paste it where you need it</b> — your video description, your post, your shop, or your message to a customer.</p>
+ <p>3. <b>Publish or send it yourself.</b> You stay in control. Nothing is posted without you.</p>
+ <p>4. <b>Run the next task.</b> Pick another goal above and click Run My Team again. Your setup is already saved.</p>
+ <button class="btn" onclick="copyResult()">Copy result</button>
+ <button class="btn ghost" onclick="downloadResult()">Download as file</button>
+ <button class="btn ghost" onclick="nextTask()">Run next task</button>
+ <span id="afterStatus"></span>
+ </div>`;
+ document.getElementById('approveBox').scrollIntoView({behavior:'smooth'});
+}
+function copyResult(){
+ const t=document.getElementById('result').textContent.trim();
+ navigator.clipboard.writeText(t).then(()=>{document.getElementById('afterStatus').textContent=' ✓ Copied! Paste it anywhere.';});
+}
+function downloadResult(){
+ const t=document.getElementById('result').textContent.trim();
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));
+ a.download='my-team-result.txt';a.click();
+ document.getElementById('afterStatus').textContent=' ✓ Downloaded as my-team-result.txt';
+}
+function nextTask(){
+ document.getElementById('chips').scrollIntoView({behavior:'smooth',block:'center'});
+}
 let customDraft=null;
 async function buildCustom(){
  const work=document.getElementById('customWork').value.trim(),s=document.getElementById('customStatus');
